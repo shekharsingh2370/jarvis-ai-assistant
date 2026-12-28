@@ -239,6 +239,42 @@ public class PhoneController {
         return svc.runAction(name) ? name + " kar diya, Boss." : "Ye action is Android version pe supported nahi hai.";
     }
 
+    public String searchInCurrentApp(String query) {
+        JarvisAccessibilityService svc = JarvisAccessibilityService.instance;
+        if (svc == null) {
+            tryLaunch(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), "");
+            return "Dusre apps me search karne ke liye Settings → Accessibility me JARVIS ON karo.";
+        }
+        return svc.searchInCurrentApp(query);
+    }
+
+    public String typeInCurrentApp(String text) {
+        JarvisAccessibilityService svc = JarvisAccessibilityService.instance;
+        if (svc == null) {
+            tryLaunch(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), "");
+            return "Typing ke liye Settings → Accessibility me JARVIS ON karo.";
+        }
+        return svc.typeInFocusedBox(text);
+    }
+
+    public String clickInCurrentApp(String label) {
+        JarvisAccessibilityService svc = JarvisAccessibilityService.instance;
+        if (svc == null) {
+            tryLaunch(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), "");
+            return "Click control ke liye Settings → Accessibility me JARVIS ON karo.";
+        }
+        return svc.clickByText(label);
+    }
+
+    public String scrollCurrentApp(boolean down) {
+        JarvisAccessibilityService svc = JarvisAccessibilityService.instance;
+        if (svc == null) {
+            tryLaunch(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), "");
+            return "Scroll ke liye Settings → Accessibility me JARVIS ON karo.";
+        }
+        return svc.scrollScreen(down) ? (down ? "Neeche scroll kar diya, Boss." : "Upar scroll kar diya, Boss.") : "Scroll nahi ho saka.";
+    }
+
     public String getBatteryStatus() {
         Intent s = ctx.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if (s == null) return "Battery status read nahi ho paya.";

@@ -115,8 +115,12 @@ public class SettingsActivity extends Activity {
         Switch swWake = makeSwitch("Require Wake Word (\"Jarvis <command>\")", prefs.isWakeWordRequired());
         Switch swSpeak = makeSwitch("Speak Replies Aloud (Voice Output)", prefs.isSpeakReplies());
         Switch swHindi = makeSwitch("Hindi / Hinglish Mic Mode (OFF = English IN)", "hi-IN".equals(prefs.getLanguageCode()));
-        Switch swBg = makeSwitch("Quick-Access Persistent Notification", prefs.isBgServiceEnabled());
-        c3.addView(swHandsFree); c3.addView(swWake); c3.addView(swSpeak); c3.addView(swHindi); c3.addView(swBg);
+        Switch swBg = makeSwitch("Background Voice Mode (Other Apps & Locked)", prefs.isBgServiceEnabled());
+        Switch swBubble = makeSwitch("Floating Bubble Over Other Apps", prefs.isFloatingBubbleEnabled());
+        Switch swLockMode = makeSwitch("Work While Phone Is Locked (Safe Actions)", prefs.isLockScreenAllowed());
+        Switch swBoot = makeSwitch("Auto-Start Background Mode After Reboot", prefs.isAutoStartOnBoot());
+        c3.addView(swHandsFree); c3.addView(swWake); c3.addView(swSpeak); c3.addView(swHindi);
+        c3.addView(swBg); c3.addView(swBubble); c3.addView(swLockMode); c3.addView(swBoot);
         root.addView(c3);
 
         // Gemini optional key
@@ -130,14 +134,28 @@ public class SettingsActivity extends Activity {
 
         // Permissions
         LinearLayout c5 = card();
-        c5.addView(label("Tools & Phone Control Permissions"));
+        c5.addView(label("Tools, Overlay & Phone Control Permissions"));
         Button btnSearchOpen = outlineBtn("Open Built-in Search Engine");
         btnSearchOpen.setOnClickListener(v -> startActivity(new Intent(this, SearchActivity.class)));
         c5.addView(btnSearchOpen);
 
-        Button btnAcc = outlineBtn("Enable Accessibility (Back/Home/Lock/Shot)");
+        Button btnAcc = outlineBtn("Enable Accessibility (In-App Search/Type/Scroll/Lock)");
         btnAcc.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         c5.addView(btnAcc);
+
+        Button btnOverlay = outlineBtn("Allow Floating Bubble (Display Over Apps)");
+        btnOverlay.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))));
+        c5.addView(btnOverlay);
+
+        Button btnBattery = outlineBtn("Disable Battery Optimization (Keep Alive)");
+        btnBattery.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
+            } catch (Exception e) {
+                startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            }
+        });
+        c5.addView(btnBattery);
 
         Button btnWrite = outlineBtn("Allow Brightness Control (Write Settings)");
         btnWrite.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + getPackageName()))));
@@ -172,12 +190,20 @@ public class SettingsActivity extends Activity {
             prefs.setSpeakReplies(swSpeak.isChecked());
             prefs.setLanguageCode(swHindi.isChecked() ? "hi-IN" : "en-IN");
             prefs.setBgServiceEnabled(swBg.isChecked());
+            prefs.setFloatingBubbleEnabled(swBubble.isChecked());
+            prefs.setLockScreenAllowed(swLockMode.isChecked());
+            prefs.setAutoStartOnBoot(swBoot.isChecked());
             prefs.setGeminiApiKey(etKey.getText().toString());
             Intent si = new Intent(this, JarvisForegroundService.class);
             if (prefs.isBgServiceEnabled()) {
+                si.setAction(JarvisForegroundService.ACTION_REFRESH_OVERLAY);
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(si); else startService(si);
             } else stopService(si);
-            Toast.makeText(this, "Settings saved!", Toast.LENGTH_SHORT).show();
+            if (swBubble.isChecked() && !Settings.canDrawOverlays(this)) {
+                Toast.makeText(this, "Floating bubble ke liye 'Display over other apps' allow karein!", Toast.LENGTH_LONG).show();
+            } else {
+                Toast.makeText(this, "Settings saved!", Toast.LENGTH_SHORT).show();
+            }
             finish();
         });
         LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(50));

@@ -36,11 +36,15 @@ cp "$BUILD/base.apk" "$BUILD/unsigned.apk"
 echo "6) Aligning APK with zipalign..."
 "$BT/zipalign" -f 4 "$BUILD/unsigned.apk" "$BUILD/aligned.apk"
 
-echo "7) Signing APK with debug keystore..."
-KS="$BUILD/jarvis-debug.keystore"
-keytool -genkeypair -v -keystore "$KS" -storepass android -keypass android \
-  -alias jarvis -keyalg RSA -keysize 2048 -validity 10000 \
-  -dname "CN=JARVIS Assistant,O=Personal AI,C=IN" >/dev/null 2>&1
+echo "7) Signing APK with persistent debug keystore..."
+KS_DIR="$HOME/.android"
+mkdir -p "$KS_DIR"
+KS="$KS_DIR/jarvis-debug.keystore"
+if [ ! -f "$KS" ]; then
+  keytool -genkeypair -v -keystore "$KS" -storepass android -keypass android \
+    -alias jarvis -keyalg RSA -keysize 2048 -validity 10000 \
+    -dname "CN=JARVIS Assistant,O=Personal AI,C=IN" >/dev/null 2>&1
+fi
 
 OUT_APK="/home/antigravity/Jarvis-AI-Assistant.apk"
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \

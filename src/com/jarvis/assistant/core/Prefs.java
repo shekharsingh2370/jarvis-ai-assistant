@@ -48,8 +48,17 @@ public class Prefs {
     public boolean isHandsFreeMode() { return prefs.getBoolean("hands_free_mode", false); }
     public void setHandsFreeMode(boolean v) { prefs.edit().putBoolean("hands_free_mode", v).apply(); }
 
-    public boolean isWakeWordRequired() { return prefs.getBoolean("wake_word_req", false); }
+    public boolean isWakeWordRequired() { return prefs.getBoolean("wake_word_req", true); }
     public void setWakeWordRequired(boolean v) { prefs.edit().putBoolean("wake_word_req", v).apply(); }
+
+    public boolean isFloatingBubbleEnabled() { return prefs.getBoolean("floating_bubble", false); }
+    public void setFloatingBubbleEnabled(boolean v) { prefs.edit().putBoolean("floating_bubble", v).apply(); }
+
+    public boolean isLockScreenAllowed() { return prefs.getBoolean("lock_screen_mode", true); }
+    public void setLockScreenAllowed(boolean v) { prefs.edit().putBoolean("lock_screen_mode", v).apply(); }
+
+    public boolean isAutoStartOnBoot() { return prefs.getBoolean("auto_boot", true); }
+    public void setAutoStartOnBoot(boolean v) { prefs.edit().putBoolean("auto_boot", v).apply(); }
 
     public void saveSearchQuery(String query) {
         String q = query == null ? "" : query.trim();

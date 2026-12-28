@@ -76,6 +76,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true);
+            setTurnScreenOn(true);
+        } else {
+            getWindow().addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                    | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            );
+        }
         prefs = new Prefs(this);
         ctrl = new PhoneController(this);
         brain = new JarvisBrain(ctrl, prefs);
@@ -87,22 +96,34 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         loadHistory();
         updateLockBadge();
         updateVoiceModeUi();
-
-        if (getIntent() != null && getIntent().getBooleanExtra("auto_listen", false)) {
-            main.postDelayed(this::onReactorTap, 400);
-        }
+        handleSpecialIntent(getIntent());
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (intent != null && intent.getBooleanExtra("auto_listen", false)) onReactorTap();
+        setIntent(intent);
+        handleSpecialIntent(intent);
+    }
+
+    private void handleSpecialIntent(Intent intent) {
+        if (intent == null) return;
+        if (intent.getBooleanExtra("request_unlock", false)) {
+            android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+            if (km != null && km.isKeyguardLocked()) {
+                km.requestDismissKeyguard(this, null);
+            }
+        }
+        if (intent.getBooleanExtra("auto_listen", false)) {
+            main.postDelayed(this::onReactorTap, 400);
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         activityVisible = true;
+        JarvisForegroundService.notifyMainVisibility(this, true);
         updateLockBadge();
         updateVoiceModeUi();
         if (prefs.isHandsFreeMode() && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
@@ -118,6 +139,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         activityVisible = false;
         main.removeCallbacks(restartVoiceTask);
         stopRecognizerClean();
+        JarvisForegroundService.notifyMainVisibility(this, false);
+        if (prefs.isBgServiceEnabled() && !JarvisForegroundService.isRunning) {
+            Intent si = new Intent(this, JarvisForegroundService.class);
+            try {
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(si); else startService(si);
+            } catch (Exception ignored) {}
+        }
     }
 
     private boolean isSessionUnlocked() {
@@ -613,12 +641,19 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         addBubble(prefs.getOwnerName().toUpperCase(), text, "CMD", null, null);
         prefs.saveHistory(prefs.getOwnerName().toUpperCase(), text, "CMD");
 
+        final boolean lockedNow;
+        android.app.KeyguardManager kmExec = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        lockedNow = kmExec != null && kmExec.isKeyguardLocked();
+
         bg.execute(() -> {
-            JarvisBrain.Result res = brain.process(text);
+            JarvisBrain.Result res = brain.process(text, lockedNow);
             main.post(() -> {
                 if (res.stopVoiceMode) {
                     prefs.setHandsFreeMode(false);
                     updateVoiceModeUi();
+                }
+                if (res.needsUnlock && kmExec != null && kmExec.isKeyguardLocked()) {
+                    kmExec.requestDismissKeyguard(MainActivity.this, null);
                 }
                 addBubble("JARVIS", res.reply, res.tag, res.openSearchQuery, res.openSearchMode);
                 prefs.saveHistory("JARVIS", res.reply, res.tag);
@@ -627,10 +662,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 reactor.setState(ArcReactorView.State.IDLE);
                 isBusy = false;
 
-                boolean resumeAfterSpeech = prefs.isHandsFreeMode() && !res.stopVoiceMode && res.openSearchQuery == null;
+                boolean resumeAfterSpeech = prefs.isHandsFreeMode() && !res.stopVoiceMode && res.openSearchQuery == null && !res.needsUnlock;
                 speak(res.reply, resumeAfterSpeech);
 
-                if (res.openSearchQuery != null && !res.openSearchQuery.isEmpty()) {
+                if (res.openSearchQuery != null && !res.openSearchQuery.isEmpty() && !lockedNow) {
                     Intent si = new Intent(MainActivity.this, SearchActivity.class);
                     si.putExtra(SearchActivity.EXTRA_QUERY, res.openSearchQuery);
                     si.putExtra(SearchActivity.EXTRA_MODE, res.openSearchMode == null ? "ALL" : res.openSearchMode);
