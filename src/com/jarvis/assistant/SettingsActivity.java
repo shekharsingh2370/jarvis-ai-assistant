@@ -109,18 +109,20 @@ public class SettingsActivity extends Activity {
         c2.addView(sbSess);
         root.addView(c2);
 
-        // Speech
+        // Speech & Voice Command Mode
         LinearLayout c3 = card();
+        Switch swHandsFree = makeSwitch("Hands-Free Voice Command Mode (Auto Listen)", prefs.isHandsFreeMode());
+        Switch swWake = makeSwitch("Require Wake Word (\"Jarvis <command>\")", prefs.isWakeWordRequired());
         Switch swSpeak = makeSwitch("Speak Replies Aloud (Voice Output)", prefs.isSpeakReplies());
         Switch swHindi = makeSwitch("Hindi / Hinglish Mic Mode (OFF = English IN)", "hi-IN".equals(prefs.getLanguageCode()));
         Switch swBg = makeSwitch("Quick-Access Persistent Notification", prefs.isBgServiceEnabled());
-        c3.addView(swSpeak); c3.addView(swHindi); c3.addView(swBg);
+        c3.addView(swHandsFree); c3.addView(swWake); c3.addView(swSpeak); c3.addView(swHindi); c3.addView(swBg);
         root.addView(c3);
 
         // Gemini optional key
         LinearLayout c4 = card();
         c4.addView(label("Optional AI Upgrade (Gemini API Key)"));
-        c4.addView(small("Without a key, JARVIS uses built-in Q&A + Wikipedia + Weather. Stored only on this device."));
+        c4.addView(small("Without a key, JARVIS uses built-in Search Engine + Wikipedia + News + Weather. Stored only on this device."));
         EditText etKey = field("AIza... (optional)", true);
         etKey.setText(prefs.getGeminiApiKey());
         c4.addView(etKey);
@@ -128,7 +130,11 @@ public class SettingsActivity extends Activity {
 
         // Permissions
         LinearLayout c5 = card();
-        c5.addView(label("Full Phone Control Permissions"));
+        c5.addView(label("Tools & Phone Control Permissions"));
+        Button btnSearchOpen = outlineBtn("Open Built-in Search Engine");
+        btnSearchOpen.setOnClickListener(v -> startActivity(new Intent(this, SearchActivity.class)));
+        c5.addView(btnSearchOpen);
+
         Button btnAcc = outlineBtn("Enable Accessibility (Back/Home/Lock/Shot)");
         btnAcc.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         c5.addView(btnAcc);
@@ -138,11 +144,15 @@ public class SettingsActivity extends Activity {
         c5.addView(btnWrite);
 
         Button btnClear = new Button(this);
-        btnClear.setText("Clear Conversation History");
+        btnClear.setText("Clear Conversation & Search History");
         btnClear.setAllCaps(false);
         btnClear.setBackgroundColor(Color.TRANSPARENT);
         btnClear.setTextColor(Color.parseColor("#FF1744"));
-        btnClear.setOnClickListener(v -> { prefs.clearHistory(); Toast.makeText(this, "History cleared.", Toast.LENGTH_SHORT).show(); });
+        btnClear.setOnClickListener(v -> {
+            prefs.clearHistory();
+            prefs.clearSearchHistory();
+            Toast.makeText(this, "History cleared.", Toast.LENGTH_SHORT).show();
+        });
         c5.addView(btnClear);
         root.addView(c5);
 
@@ -157,6 +167,8 @@ public class SettingsActivity extends Activity {
             prefs.setVoiceLockEnabled(swLock.isChecked());
             prefs.setVoiceThreshold((55 + sbThresh.getProgress()) / 100f);
             prefs.setSessionUnlockSeconds(sbSess.getProgress());
+            prefs.setHandsFreeMode(swHandsFree.isChecked());
+            prefs.setWakeWordRequired(swWake.isChecked());
             prefs.setSpeakReplies(swSpeak.isChecked());
             prefs.setLanguageCode(swHindi.isChecked() ? "hi-IN" : "en-IN");
             prefs.setBgServiceEnabled(swBg.isChecked());

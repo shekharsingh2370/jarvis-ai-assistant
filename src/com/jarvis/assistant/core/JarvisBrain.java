@@ -20,7 +20,23 @@ public class JarvisBrain {
     public static class Result {
         public final String reply;
         public final String tag;
-        public Result(String reply, String tag) { this.reply = reply; this.tag = tag; }
+        public final String openSearchQuery;
+        public final String openSearchMode;
+        public final boolean stopVoiceMode;
+
+        public Result(String reply, String tag) {
+            this(reply, tag, null, null, false);
+        }
+        public Result(String reply, String tag, String openSearchQuery, String openSearchMode) {
+            this(reply, tag, openSearchQuery, openSearchMode, false);
+        }
+        public Result(String reply, String tag, String openSearchQuery, String openSearchMode, boolean stopVoiceMode) {
+            this.reply = reply;
+            this.tag = tag;
+            this.openSearchQuery = openSearchQuery;
+            this.openSearchMode = openSearchMode;
+            this.stopVoiceMode = stopVoiceMode;
+        }
     }
 
     private final PhoneController ctrl;
@@ -37,6 +53,11 @@ public class JarvisBrain {
         String lower = text.toLowerCase(Locale.ROOT);
         String boss = prefs.getOwnerName();
         if (lower.isEmpty()) return new Result("Bolo " + boss + ", main sun raha hoon.", "READY");
+
+        // Hands-free Voice Command Mode stop trigger
+        if (hasAny(lower, "voice mode off", "stop listening", "band karo sunna", "chup ho jao", "listening band", "सुनना बंद")) {
+            return new Result("Thik hai " + boss + ", Voice Command Mode band kar diya hai.", "VOICE_OFF", null, null, true);
+        }
 
         if (hasAny(lower, "torch", "flashlight", "flash light", "टॉर्च", "light on", "light off", "light jala", "light band")) {
             boolean off = hasAny(lower, "off", "band", "bujha", "बंद");
@@ -117,10 +138,33 @@ public class JarvisBrain {
             String q = text.replaceAll("(?i)(play|gaana bajao|jarvis)", "").trim();
             if (!q.isEmpty()) return new Result(ctrl.searchYouTube(q), "YOUTUBE");
         }
-        if (hasAny(lower, "google pe", "google par", "search karo", "google search")) {
-            String q = text.replaceAll("(?i)(google pe|google par|google search|search karo|jarvis)", "").trim();
-            if (!q.isEmpty()) return new Result(ctrl.searchGoogle(q), "SEARCH");
+
+        // Built-in News Search
+        if (hasAny(lower, "news", "khabar", "samachar", "headlines", "खबर", "समाचार")) {
+            String q = text.replaceAll("(?i)(latest|aaj ki|news|khabar|samachar|headlines|batao|dikhao|search|ki|ka|jarvis|खबर|समाचार)", " ").replaceAll("\\s+", " ").trim();
+            if (q.isEmpty()) q = "India";
+            SearchEngine.BundleResult br = SearchEngine.searchAll(q, "NEWS");
+            return new Result(br.topSummary, "NEWS_SEARCH", q, "NEWS");
         }
+
+        // Built-in Wiki Search
+        if (hasAny(lower, "wikipedia", "wiki ")) {
+            String q = text.replaceAll("(?i)(wikipedia|wiki|pe|par|search|batao|jarvis)", " ").replaceAll("\\s+", " ").trim();
+            if (!q.isEmpty()) {
+                SearchEngine.BundleResult br = SearchEngine.searchAll(q, "WIKI");
+                return new Result(br.topSummary, "WIKI_SEARCH", q, "WIKI");
+            }
+        }
+
+        // Built-in Multi-Source Search Engine
+        if (hasAny(lower, "google pe", "google par", "search karo", "google search", "search ", "dhoondho", "find ", "सर्च", "खोजो")) {
+            String q = text.replaceAll("(?i)(google pe|google par|google search|search karo|search for|search|dhoondho|find|karo|batao|jarvis|सर्च|खोजो)", " ").replaceAll("\\s+", " ").trim();
+            if (!q.isEmpty()) {
+                SearchEngine.BundleResult br = SearchEngine.searchAll(q, "ALL");
+                return new Result(br.topSummary, "SEARCH_ENGINE", q, "ALL");
+            }
+        }
+
         if (hasAny(lower, "directions to", "navigate to", "ka rasta", "route to")) {
             String d = text.replaceAll("(?i)(directions to|navigate to|route to|ka rasta dikhao|ka rasta|dikhao|jarvis)", "").trim();
             if (!d.isEmpty()) return new Result(ctrl.openMaps(d), "MAPS");

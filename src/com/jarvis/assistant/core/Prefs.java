@@ -33,17 +33,46 @@ public class Prefs {
     public boolean isVoiceLockEnabled() { return prefs.getBoolean("voice_lock_enabled", true); }
     public void setVoiceLockEnabled(boolean v) { prefs.edit().putBoolean("voice_lock_enabled", v).apply(); }
 
-    public float getVoiceThreshold() { return prefs.getFloat("voice_threshold", 0.76f); }
+    public float getVoiceThreshold() { return prefs.getFloat("voice_threshold", 0.70f); }
     public void setVoiceThreshold(float v) {
         float c = Math.max(0.55f, Math.min(0.92f, v));
         prefs.edit().putFloat("voice_threshold", c).apply();
     }
 
-    public int getSessionUnlockSeconds() { return prefs.getInt("session_unlock_sec", 45); }
+    public int getSessionUnlockSeconds() { return prefs.getInt("session_unlock_sec", 60); }
     public void setSessionUnlockSeconds(int v) {
         int c = Math.max(0, Math.min(300, v));
         prefs.edit().putInt("session_unlock_sec", c).apply();
     }
+
+    public boolean isHandsFreeMode() { return prefs.getBoolean("hands_free_mode", false); }
+    public void setHandsFreeMode(boolean v) { prefs.edit().putBoolean("hands_free_mode", v).apply(); }
+
+    public boolean isWakeWordRequired() { return prefs.getBoolean("wake_word_req", false); }
+    public void setWakeWordRequired(boolean v) { prefs.edit().putBoolean("wake_word_req", v).apply(); }
+
+    public void saveSearchQuery(String query) {
+        String q = query == null ? "" : query.trim();
+        if (q.isEmpty()) return;
+        JSONArray existing = getSearchHistory();
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < existing.length(); i++) {
+            String prev = existing.optString(i, "");
+            if (!prev.equalsIgnoreCase(q)) out.put(prev);
+        }
+        out.put(q);
+        JSONArray trimmed = new JSONArray();
+        int start = Math.max(0, out.length() - 20);
+        for (int i = start; i < out.length(); i++) trimmed.put(out.optString(i));
+        prefs.edit().putString("search_history", trimmed.toString()).apply();
+    }
+
+    public JSONArray getSearchHistory() {
+        try { return new JSONArray(prefs.getString("search_history", "[]")); }
+        catch (Exception e) { return new JSONArray(); }
+    }
+
+    public void clearSearchHistory() { prefs.edit().remove("search_history").apply(); }
 
     public String getLanguageCode() { return prefs.getString("lang_code", "hi-IN"); }
     public void setLanguageCode(String v) { prefs.edit().putString("lang_code", v).apply(); }

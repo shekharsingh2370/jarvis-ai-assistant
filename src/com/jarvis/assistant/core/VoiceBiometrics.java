@@ -61,20 +61,26 @@ public class VoiceBiometrics {
         short[] output = new short[totalSamples];
         int written = 0;
 
-        AudioRecord recorder;
-        try {
-            recorder = new AudioRecord(
-                MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                SAMPLE_RATE,
-                AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT,
-                minBuf * 2
-            );
-        } catch (Exception e) {
-            return new CaptureResult(0, null);
+        AudioRecord recorder = null;
+        int[] sources = {MediaRecorder.AudioSource.VOICE_RECOGNITION, MediaRecorder.AudioSource.MIC};
+        for (int src : sources) {
+            try {
+                AudioRecord candidate = new AudioRecord(
+                    src,
+                    SAMPLE_RATE,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    minBuf * 2
+                );
+                if (candidate.getState() == AudioRecord.STATE_INITIALIZED) {
+                    recorder = candidate;
+                    break;
+                } else {
+                    candidate.release();
+                }
+            } catch (Exception ignored) {}
         }
-        if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
-            recorder.release();
+        if (recorder == null) {
             return new CaptureResult(0, null);
         }
 
