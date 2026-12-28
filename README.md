@@ -2,9 +2,13 @@
 
 A lightweight, native Android AI assistant (**Hindi, Hinglish & English**) with **on-device Voice Lock**, real phone control, and live Q&A — built with pure Android SDK tools (zero third-party runtime dependencies).
 
-## Install on Android (APK)
-1. Download `Jarvis-AI-Assistant.apk` from the **Releases** page.
-2. Tap the APK → allow **Install unknown apps** if prompted → **Install**.
+## Direct Download (Android APK)
+
+**[Download Jarvis-AI-Assistant.apk (v1.0.0 • 53 KB • Signed v2/v3)](https://github.com/shekharsingh2370/jarvis-ai-assistant/raw/main/releases/Jarvis-AI-Assistant.apk)**
+
+### Install on Android
+1. Tap the download link above on your Android phone (Android 8.0+).
+2. Open `Jarvis-AI-Assistant.apk` → allow **Install unknown apps** if prompted → **Install**.
 3. Open **JARVIS**, tap **Voice Lock**, record 3 voice samples, and allow Mic / Camera / Contacts / Call permissions.
 4. *(Optional)* Open **Settings** to enable **Accessibility** (Back / Home / Lock / Screenshot) and **Modify system settings** (Brightness control).
 
